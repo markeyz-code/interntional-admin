@@ -38,9 +38,9 @@
         </thead>
         <tbody class="divide-y divide-gray-200">
           <tr v-for="program in filteredPrograms" :key="program._id" class="hover:bg-gray-50 transition-colors">
-            <td class="p-4 font-medium text-gray-900">{{ program.name }}</td>
+            <td class="p-4 font-medium text-gray-900"><span>{{ program.name }}</span><span v-if="program.appliesToAllUniversities" class="ml-2 rounded-full bg-teal-50 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-teal-700">All schools</span></td>
             <td class="p-4 text-gray-500">{{ program.department }}</td>
-            <td class="p-4 text-gray-500">{{ program.universityId?.name || 'N/A' }}</td>
+            <td class="p-4 text-gray-500">{{ program.appliesToAllUniversities ? 'All universities' : (program.universityId?.name || 'N/A') }}</td>
             <td class="p-4">
               <span class="px-2 py-1 text-[10px] font-bold rounded uppercase tracking-wider" :class="{
                 'bg-green-100 text-green-700': program.status === 'active',
@@ -80,8 +80,15 @@
           <label class="block text-sm font-medium text-gray-700 mb-1">Department</label>
           <input v-model="form.department" required type="text" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-brand focus:border-brand" />
         </div>
-        <div>
-          <UiSelect id="prog-uni" v-model="form.universityId" label="University" placeholder="Select a university" :options="universityOptions" required />
+        <label class="flex cursor-pointer items-start gap-3 rounded-xl border border-teal-100 bg-teal-50/60 p-3.5">
+          <input v-model="form.appliesToAllUniversities" type="checkbox" class="mt-0.5 h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500" />
+          <span>
+            <span class="block text-sm font-semibold text-gray-900">Applies to all universities</span>
+            <span class="mt-0.5 block text-xs text-gray-500">Create one programme record instead of duplicating it for every school. Students at any university can select it.</span>
+          </span>
+        </label>
+        <div v-if="!form.appliesToAllUniversities">
+          <UiSelectSearch id="prog-uni" v-model="form.universityId" label="University" placeholder="Select a university" search-placeholder="Search universities..." :options="universityOptions" required />
         </div>
         <div>
           <UiSelect id="prog-status" v-model="form.status" label="Status" :options="[{ label: 'Active', value: 'active' }, { label: 'Draft', value: 'draft' }]" required />
@@ -116,6 +123,7 @@ import { useSeoMeta } from '#imports';
 import UiTableFilters from '@/components/ui/TableFilters.vue';
 import UiModal from '@/components/ui/Modal.vue';
 import UiSelect from '@/components/ui/Select.vue';
+import UiSelectSearch from '@/components/ui/SelectSearch.vue';
 import { universeApi } from '@/api_factory/modules/universe';
 import { useCustomToast } from '@/composables/core/useCustomToast';
 
@@ -141,6 +149,7 @@ const form = ref({
   name: '',
   department: '',
   universityId: '',
+  appliesToAllUniversities: false,
   status: 'active'
 });
 
@@ -188,7 +197,7 @@ const fetchData = async () => {
 
 const openCreateModal = () => {
   isEdit.value = false;
-  form.value = { name: '', department: '', universityId: '', status: 'active' };
+  form.value = { name: '', department: '', universityId: '', appliesToAllUniversities: false, status: 'active' };
   isModalOpen.value = true;
 };
 
@@ -199,6 +208,7 @@ const openEditModal = (item: any) => {
     name: item.name, 
     department: item.department, 
     universityId: item.universityId?._id || item.universityId || '', 
+    appliesToAllUniversities: item.appliesToAllUniversities === true,
     status: item.status 
   };
   isModalOpen.value = true;
@@ -210,8 +220,8 @@ const openDeleteModal = (item: any) => {
 };
 
 const saveProgram = async () => {
-  if (!form.value.universityId) {
-    showToast({ title: 'Validation Error', message: 'Please select a University', type: 'error' });
+  if (!form.value.appliesToAllUniversities && !form.value.universityId) {
+    showToast({ title: 'Validation Error', message: 'Select a university, or mark the programme as applying to all universities.', type: 'error' });
     return;
   }
 
