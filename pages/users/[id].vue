@@ -70,12 +70,12 @@
               <p class="font-medium text-gray-900 mt-1">{{ (user.department || '').replace(/_/g, ' ') || 'N/A' }}</p>
             </div>
             <div>
-              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">University ID</p>
-              <p class="font-medium text-gray-900 mt-1">{{ user.universityId || 'N/A' }}</p>
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">University</p>
+              <p class="font-medium text-gray-900 mt-1">{{ user.universityId?.name || user.universityId || 'N/A' }}</p>
             </div>
             <div>
-              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Programme ID</p>
-              <p class="font-medium text-gray-900 mt-1">{{ user.programmeId || 'N/A' }}</p>
+              <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Programme</p>
+              <p class="font-medium text-gray-900 mt-1">{{ user.programmeId?.name || user.programmeId || 'N/A' }}</p>
             </div>
             <div v-if="user.permissions && user.permissions.length > 0">
               <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Permissions</p>
