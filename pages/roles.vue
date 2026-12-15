@@ -92,7 +92,8 @@
           { label: 'Moderator', value: 'MODERATOR' },
           { label: 'Department Head', value: 'DEPARTMENT_HEAD' },
           { label: 'Intern Member', value: 'INTERN_MEMBER' },
-          { label: 'Alumni Member', value: 'ALUMNI_MEMBER' }
+          { label: 'Alumni Member', value: 'ALUMNI_MEMBER' },
+          { label: 'Mentor', value: 'MENTOR' }
         ]"
       />
 
@@ -362,7 +363,7 @@ const editingUser = ref<any>(null);
 const selectedPermissions = ref<string[]>([]);
 const editForm = ref({ role: '', department: '' });
 
-const roles = ['ADMIN', 'MODERATOR', 'DEPARTMENT_HEAD', 'INTERN_MEMBER', 'ALUMNI_MEMBER'];
+const roles = ['ADMIN', 'MODERATOR', 'DEPARTMENT_HEAD', 'INTERN_MEMBER', 'ALUMNI_MEMBER', 'MENTOR'];
 const departments = ['HEMATOLOGY', 'CHEMICAL_PATHOLOGY', 'MICROBIOLOGY', 'HISTOPATHOLOGY', 'MEDICAL_VIROLOGY', 'GENERAL'];
 const allPermissions = [
   'manage_users',
