@@ -20,7 +20,8 @@
         { label: 'Admin', value: 'admin' },
         { label: 'Moderator', value: 'moderator' },
         { label: 'Alumni', value: 'alumni_member' },
-        { label: 'Intern', value: 'intern_member' }
+        { label: 'Intern', value: 'intern_member' },
+        { label: 'Mentor', value: 'mentor' }
       ]"
     />
 

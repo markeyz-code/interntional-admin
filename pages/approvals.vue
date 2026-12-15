@@ -3,7 +3,7 @@
     <div class="bg-white p-6 border border-gray-200 rounded-lg flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 sm:gap-0">
       <div>
         <h1 class="text-lg font-bold text-gray-900 tracking-tight">Pending Approvals</h1>
-        <p class="text-sm text-gray-500 mt-1">Review the uploaded document, then approve or reject. Students choose a subscription plan only after approval.</p>
+        <p class="text-sm text-gray-500 mt-1">Review the uploaded document, then approve or reject. Approved students choose a subscription plan; approved mentors go live in the mentor hub.</p>
       </div>
       <div class="flex items-center gap-3 w-full sm:w-auto flex-wrap">
         <UiViewToggle v-model="viewMode" />
@@ -17,7 +17,8 @@
         { label: 'Admin', value: 'admin' },
         { label: 'Moderator', value: 'moderator' },
         { label: 'Alumni', value: 'alumni_member' },
-        { label: 'Intern', value: 'intern_member' }
+        { label: 'Intern', value: 'intern_member' },
+        { label: 'Mentor', value: 'mentor' }
       ]"
     />
 
@@ -173,7 +174,7 @@
     <UiConfirmationModal 
       :isOpen="showApproveModal"
       title="Approve User"
-      :message="`Approve ${selectedUser?.firstName}'s verification? An approval email will be sent to their registered address. UniVerse students choose and pay for a subscription plan after approval.`"
+      :message="`Approve ${selectedUser?.firstName}'s verification? An approval email will be sent to their registered address. Approved students choose a subscription plan after approval; mentors are activated in the mentor hub.`"
       confirmText="Approve"
       @confirm="handleApprove"
       @close="showApproveModal = false"
