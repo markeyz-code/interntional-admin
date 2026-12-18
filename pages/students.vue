@@ -5,11 +5,24 @@
         <h1 class="text-lg font-bold text-gray-900 tracking-tight">Students</h1>
         <p class="text-sm text-gray-500 mt-1">Manage enrolled students and their profiles.</p>
       </div>
-      <button @click="openCreateModal" class="px-4 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand/90 transition-colors shadow-sm">
+      <button v-if="activeTab === 'students'" @click="openCreateModal" class="px-4 py-2 bg-brand text-white rounded-lg text-sm font-medium hover:bg-brand/90 transition-colors shadow-sm">
         + Add Student
       </button>
     </div>
 
+
+    <!-- Tabs -->
+    <div class="flex items-center gap-6 border-b border-gray-200">
+      <button type="button" @click="activeTab = 'students'" class="pb-3 text-sm font-semibold transition-colors" :class="activeTab === 'students' ? 'border-b-2 border-brand text-brand' : 'text-gray-500 hover:text-gray-700'">
+        Students
+      </button>
+      <button type="button" @click="activeTab = 'verification'" class="flex items-center gap-2 pb-3 text-sm font-semibold transition-colors" :class="activeTab === 'verification' ? 'border-b-2 border-brand text-brand' : 'text-gray-500 hover:text-gray-700'">
+        Student Verification
+        <span v-if="pendingStudents.length" class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">{{ pendingStudents.length }}</span>
+      </button>
+    </div>
+
+    <template v-if="activeTab === 'students'">
     <!-- Filters -->
     <UiTableFilters 
       v-model="filters" 
@@ -73,6 +86,70 @@
       </div>
     </div>
 
+    </template>
+
+    <!-- Student ID verification queue -->
+    <template v-else>
+      <div class="bg-white border border-gray-200 rounded-lg p-6">
+        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 class="text-base font-bold text-gray-900">Student ID verification</h2>
+            <p class="mt-1 text-sm text-gray-500">Review the uploaded school document, then approve or reject the student application.</p>
+          </div>
+          <span class="text-xs font-semibold text-gray-500">{{ pendingStudents.length }} pending</span>
+        </div>
+      </div>
+
+      <div v-if="pendingLoading" class="flex justify-center py-12">
+        <div class="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin"></div>
+      </div>
+
+      <div v-else-if="pendingStudents.length" class="bg-white border border-gray-200 rounded-lg overflow-hidden">
+        <div class="w-full overflow-x-auto">
+          <table class="min-w-full text-sm text-left">
+            <thead class="bg-gray-50">
+              <tr class="text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                <th class="p-4">Student</th>
+                <th class="p-4">University / Programme</th>
+                <th class="p-4">Document</th>
+                <th class="p-4">Uploaded</th>
+                <th class="p-4 text-right">Verification</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-200">
+              <tr v-for="user in pendingStudents" :key="user._id" class="hover:bg-gray-50">
+                <td class="p-4">
+                  <div class="font-medium text-gray-900">{{ user.firstName }} {{ user.lastName }}</div>
+                  <div class="mt-0.5 text-xs text-gray-500">{{ user.email }}</div>
+                </td>
+                <td class="p-4 text-gray-600">
+                  <div>{{ user.universityId?.name || user.universityId || 'N/A' }}</div>
+                  <div class="mt-0.5 text-xs text-gray-400">{{ user.programmeId?.name || user.programmeId || 'N/A' }}</div>
+                </td>
+                <td class="p-4">
+                  <span class="inline-flex rounded bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700">{{ documentLabel(user.verificationDocumentType) }}</span>
+                  <a v-if="user.verificationFileUrl" :href="user.verificationFileUrl" target="_blank" rel="noopener" class="ml-2 text-xs font-semibold text-brand hover:underline">View ID</a>
+                </td>
+                <td class="p-4 text-xs text-gray-500">{{ user.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—' }}</td>
+                <td class="p-4">
+                  <div class="flex flex-wrap items-center justify-end gap-2">
+                    <NuxtLink :to="`/users/${user._id}`" class="text-xs font-semibold text-blue-600 hover:underline">Details</NuxtLink>
+                    <button type="button" :disabled="actionLoading === user._id" class="rounded bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 hover:bg-green-100 disabled:opacity-50" @click="confirmApprove(user)">Approve</button>
+                    <button type="button" :disabled="actionLoading === user._id" class="rounded bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50" @click="confirmReject(user)">Reject</button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div v-else class="bg-white border border-gray-200 rounded-lg p-12 text-center">
+        <h3 class="text-lg font-semibold text-gray-900">No student IDs waiting for verification</h3>
+        <p class="mt-1 text-sm text-gray-500">New UniVerse student applications will appear here with their uploaded school ID, fees receipt, registration form or admission letter.</p>
+      </div>
+    </template>
+
     <!-- Add/Edit Modal -->
     <UiModal :isOpen="isModalOpen" :title="isEdit ? 'Edit Student' : 'Add Student'" @close="isModalOpen = false">
       <form @submit.prevent="saveStudent" class="space-y-4 px-2 pb-4">
@@ -122,6 +199,23 @@
         </div>
       </div>
     </UiModal>
+
+    <UiConfirmationModal
+      :isOpen="showApproveModal"
+      title="Approve Student Verification"
+      :message="`Approve ${selectedUser?.firstName}'s student verification? An approval email will be sent. The student will choose a subscription plan after approval.`"
+      confirmText="Approve Student"
+      @confirm="handleApprove"
+      @close="showApproveModal = false"
+    />
+    <UiConfirmationModal
+      :isOpen="showRejectModal"
+      title="Reject Student Verification"
+      :message="`Reject ${selectedUser?.firstName}'s student verification? They will be notified by email and can contact support to resubmit.`"
+      confirmText="Reject Application"
+      @confirm="handleReject"
+      @close="showRejectModal = false"
+    />
   </div>
 </template>
 
@@ -131,6 +225,9 @@ import { useSeoMeta } from '#imports';
 import UiTableFilters from '@/components/ui/TableFilters.vue';
 import UiModal from '@/components/ui/Modal.vue';
 import UiSelect from '@/components/ui/Select.vue';
+import UiConfirmationModal from '@/components/ui/ConfirmationModal.vue';
+import { usersApi } from '@/api_factory/modules/users';
+import { useApproveUser } from '@/composables/modules/users/useApproveUser';
 import { universeApi } from '@/api_factory/modules/universe';
 import { useCustomToast } from '@/composables/core/useCustomToast';
 
@@ -279,7 +376,58 @@ const deleteStudent = async () => {
   }
 };
 
+const activeTab = ref<'students' | 'verification'>('students');
+
+const { approveUser, rejectUser, loading: actionLoading } = useApproveUser();
+const pendingLoading = ref(false);
+const pendingStudents = ref<any[]>([]);
+const selectedUser = ref<any>(null);
+const showApproveModal = ref(false);
+const showRejectModal = ref(false);
+
+const DOCUMENT_LABELS: Record<string, string> = {
+  STUDENT_ID: 'School ID card',
+  SCHOOL_FEES_RECEIPT: 'School fees receipt',
+  COURSE_REGISTRATION_FORM: 'Course registration form',
+  ADMISSION_LETTER: 'Admission letter',
+  OTHER: 'Other school document',
+};
+const documentLabel = (type?: string) => type ? DOCUMENT_LABELS[type] || type.replace(/_/g, ' ').toLowerCase() : 'Not specified';
+
+const loadPendingStudents = async () => {
+  try {
+    pendingLoading.value = true;
+    const res = await usersApi.getPendingUsers({ page: 1, limit: 100 });
+    const data = res?.data?.data ?? res?.data ?? [];
+    pendingStudents.value = (Array.isArray(data) ? data : []).filter((u: any) =>
+      u.role === 'INTERN_MEMBER' && (Boolean(u.universityId) || Boolean(DOCUMENT_LABELS[u.verificationDocumentType]))
+    );
+  } catch (err) {
+    console.error('Failed to load pending student verifications', err);
+  } finally {
+    pendingLoading.value = false;
+  }
+};
+
+const confirmApprove = (user: any) => { selectedUser.value = user; showApproveModal.value = true; };
+const confirmReject = (user: any) => { selectedUser.value = user; showRejectModal.value = true; };
+
+const handleApprove = async () => {
+  if (!selectedUser.value) return;
+  await approveUser(selectedUser.value._id);
+  showApproveModal.value = false;
+  await loadPendingStudents();
+};
+
+const handleReject = async () => {
+  if (!selectedUser.value) return;
+  await rejectUser(selectedUser.value._id);
+  showRejectModal.value = false;
+  await loadPendingStudents();
+};
+
 onMounted(() => {
   fetchData();
+  loadPendingStudents();
 });
 </script>
